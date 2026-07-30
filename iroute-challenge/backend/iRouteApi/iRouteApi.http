@@ -1,0 +1,6 @@
+@iRouteApi_HostAddress = http://localhost:5117
+
+GET {{iRouteApi_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

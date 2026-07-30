@@ -1,0 +1,23 @@
+# Contraseñas y configuración local
+**/appsettings.json
+**/appsettings.Development.json
+**/.env
+**/.env.local
+
+# Archivos de compilación
+**/bin/
+**/obj/
+**/node_modules/
+**/.next/
+
+# Visual Studio y VS Code
+.vs/
+.vscode/
+
+# Archivos de transacciones
+*.csv
+**/input/*.csv
+
+# Archivos temporales
+*.log
+*.tmp
