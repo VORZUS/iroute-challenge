@@ -64,7 +64,7 @@ public class TransactionValidator
         }
 
         var normalizedAmount = Math.Round(amount, 2);
-        var dedupKey = $"{rawAccount.Trim()}|{normalizedAmount}|{date:yyyy-MM-dd}";
+        var dedupKey = $"{rawAccount.Trim()}|{normalizedAmount.ToString(CultureInfo.InvariantCulture)}|{date:yyyy-MM-dd}";
 
         // 8. Check duplicate
         if (_existingKeys.Contains(dedupKey))

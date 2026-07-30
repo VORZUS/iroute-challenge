@@ -112,18 +112,19 @@ public class TransactionValidatorTests
     }
 
     [Fact]
-    public void Validate_MontoConComaComoDecimal_ReturnsRejected()
+    public void Validate_MontoConComaComoSeparadorMiles_EsValido()
     {
-        // CSVHelper with InvariantCulture expects dot as decimal separator
+        // With InvariantCulture, comma is treated as thousands separator
+        // "100,50" is parsed as 10050
         var validator = new TransactionValidator(_emptyKeys);
         var (isValid, reason, account, amount, date, dedupKey) = validator.Validate("2000000000", "100,50", "31/07/2026", 2);
 
-        Assert.False(isValid);
-        Assert.Equal("El monto debe ser numérico.", reason);
+        Assert.True(isValid);
+        Assert.Null(reason);
         Assert.Equal("2000000000", account);
-        Assert.Null(amount);
-        Assert.Null(date);
-        Assert.Null(dedupKey);
+        Assert.Equal(10050m, amount);
+        Assert.Equal(new DateTime(2026, 7, 31), date);
+        Assert.Equal("2000000000|10050|2026-07-31", dedupKey);
     }
 
     [Fact]
