@@ -1,0 +1,32 @@
+<Window x:Class="iRouteDemoControl.ResetConfirmationWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Confirmar reinicio de demostración"
+        Width="500"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner">
+  <Grid Background="#F4F7FB" Margin="24">
+    <StackPanel>
+      <TextBlock Text="Preparar nueva demostración" FontSize="21" FontWeight="SemiBold" Foreground="#102A43" />
+      <TextBlock Text="Se eliminarán únicamente los datos de este procesamiento. El archivo CSV físico se conservará." TextWrapping="Wrap" Foreground="#486581" Margin="0,10,0,0" />
+      <Border Background="White" BorderBrush="#D9E2EC" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,18,0,0">
+        <Grid>
+          <Grid.ColumnDefinitions><ColumnDefinition Width="180" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="28" /><RowDefinition Height="28" /><RowDefinition Height="28" /></Grid.RowDefinitions>
+          <TextBlock Text="Archivo" Foreground="#627D98" />
+          <TextBlock x:Name="FileNameText" Grid.Column="1" FontWeight="SemiBold" Foreground="#102A43" />
+          <TextBlock Grid.Row="1" Text="Procesamiento" Foreground="#627D98" />
+          <TextBlock x:Name="FileIdText" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold" Foreground="#102A43" />
+          <TextBlock Grid.Row="2" Text="Transacciones a eliminar" Foreground="#627D98" />
+          <TextBlock x:Name="TransactionCountText" Grid.Row="2" Grid.Column="1" FontWeight="SemiBold" Foreground="#C53030" />
+        </Grid>
+      </Border>
+      <CheckBox x:Name="AcknowledgementCheckBox" Content="Comprendo que se eliminarán únicamente los datos de esta demostración." Margin="0,18,0,0" Checked="AcknowledgementChanged" Unchecked="AcknowledgementChanged" Foreground="#243B53" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+        <Button Content="Cancelar" IsCancel="True" Background="White" Foreground="#243B53" BorderBrush="#9FB3C8" Margin="0,0,10,0" />
+        <Button x:Name="ConfirmButton" Content="Confirmar reinicio" IsEnabled="False" Click="ConfirmButton_Click" Background="#C53030" Foreground="White" BorderBrush="#C53030" FontWeight="SemiBold" />
+      </StackPanel>
+    </StackPanel>
+  </Grid>
+</Window>

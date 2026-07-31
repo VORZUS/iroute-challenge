@@ -12,6 +12,9 @@ node_modules/
 .next/
 .env.local
 
+# Local desktop maintenance release
+tools/iRouteDemoControl/publish/
+
 # IDE
 .vs/
 .vscode/

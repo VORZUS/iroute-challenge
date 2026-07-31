@@ -8,6 +8,6 @@
 
   <ItemGroup>
     <PackageReference Include="System.Text.Json" Version="9.0.0" />
-    <ProjectReference Include="..\..\backend\iRouteApi\iRouteApi.csproj" />
+    <ProjectReference Include="..\iRouteMaintenance.Core\iRouteMaintenance.Core.csproj" />
   </ItemGroup>
 </Project>

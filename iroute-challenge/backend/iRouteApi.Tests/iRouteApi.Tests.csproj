@@ -13,6 +13,7 @@
     <PackageReference Include="coverlet.collector" Version="6.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="8.0.29" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.29" />
     <PackageReference Include="System.Text.Json" Version="9.0.0" />
     <PackageReference Include="xunit" Version="2.5.3" />
@@ -25,7 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\iRouteApi\iRouteApi.csproj" />
-    <ProjectReference Include="..\..\tools\iRouteMaintenance\iRouteMaintenance.csproj" />
+    <ProjectReference Include="..\..\tools\iRouteMaintenance.Core\iRouteMaintenance.Core.csproj" />
   </ItemGroup>
 
 </Project>

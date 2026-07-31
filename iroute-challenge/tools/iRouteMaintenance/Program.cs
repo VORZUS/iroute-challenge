@@ -1,7 +1,4 @@
-using iRouteApi.Data;
 using iRouteMaintenance;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 
 return await MaintenanceProgram.RunAsync(args);
 
@@ -11,22 +8,8 @@ internal static class MaintenanceProgram
     {
         try
         {
-            var (configuration, apiDirectory) = BuildConfiguration();
-            var connectionString = configuration.GetConnectionString("DefaultConnection");
-            if (string.IsNullOrWhiteSpace(connectionString))
-            {
-                Console.Error.WriteLine("No se encontró una configuración local de base de datos para la herramienta de mantenimiento.");
-                return 2;
-            }
-
-            var inputSetting = configuration["FileProcessing:InputFolder"] ?? "../../input";
-            var inputFolder = Path.GetFullPath(Path.Combine(apiDirectory, inputSetting));
-            var options = new DbContextOptionsBuilder<AppDbContext>()
-                .UseMySql(connectionString, ServerVersion.Parse("8.0.0"))
-                .Options;
-
-            await using var context = new AppDbContext(options);
-            var service = new FileMaintenanceService(context, inputFolder);
+            await using var session = MaintenanceRuntime.CreateSession();
+            var service = session.Service;
 
             if (args.Length == 1 && string.Equals(args[0], "list", StringComparison.OrdinalIgnoreCase))
             {
@@ -89,36 +72,6 @@ internal static class MaintenanceProgram
             Console.Error.WriteLine($"No se pudo completar la operación de mantenimiento: {exception.Message}");
             return 1;
         }
-    }
-
-    private static (IConfiguration Configuration, string ApiDirectory) BuildConfiguration()
-    {
-        var apiDirectory = FindApiDirectory();
-        var configuration = new ConfigurationBuilder()
-            .SetBasePath(apiDirectory)
-            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
-            .AddJsonFile("appsettings.Development.json", optional: true, reloadOnChange: false)
-            .AddEnvironmentVariables()
-            .Build();
-
-        return (configuration, apiDirectory);
-    }
-
-    private static string FindApiDirectory()
-    {
-        var directory = new DirectoryInfo(Directory.GetCurrentDirectory());
-        while (directory is not null)
-        {
-            var candidate = Path.Combine(directory.FullName, "backend", "iRouteApi");
-            if (File.Exists(Path.Combine(candidate, "appsettings.json")))
-            {
-                return candidate;
-            }
-
-            directory = directory.Parent;
-        }
-
-        throw new MaintenanceException("No se pudo localizar la configuración local del backend.");
     }
 
     private static int PrintUsage()
