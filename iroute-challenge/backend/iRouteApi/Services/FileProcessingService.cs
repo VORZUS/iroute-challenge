@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using CsvHelper;
 using CsvHelper.Configuration;
 using Microsoft.EntityFrameworkCore;
@@ -12,6 +13,9 @@ namespace iRouteApi.Services;
 
 public class FileProcessingService
 {
+    private static readonly Regex BankFileNamePattern = new(
+        "^transactions_\\d{8}\\.csv$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
     private readonly AppDbContext _context;
     private readonly IConfiguration _configuration;
     private readonly ILogger<FileProcessingService> _logger;
@@ -51,6 +55,12 @@ public class FileProcessingService
         {
             var fileName = Path.GetFileName(filePath);
 
+            if (!IsValidBankFileName(fileName))
+            {
+                _logger.LogWarning("Se omitió un archivo con nombre no válido en input: {FileName}", fileName);
+                continue;
+            }
+
             if (processedFileNames.Contains(fileName))
             {
                 continue;
@@ -78,9 +88,9 @@ public class FileProcessingService
             throw new BadRequestException("Nombre de archivo inválido.");
         }
 
-        if (!fileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+        if (!IsValidBankFileName(fileName))
         {
-            throw new BadRequestException("El archivo debe tener extensión .csv.");
+            throw new BadRequestException("El nombre del archivo debe seguir el formato transactions_DDMMYYYY.csv.");
         }
 
         var filePath = Path.Combine(inputFolder, fileName);
@@ -382,6 +392,17 @@ public class FileProcessingService
     {
         var folder = _configuration["FileProcessing:InputFolder"] ?? "../input";
         return Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), folder));
+    }
+
+    private static bool IsValidBankFileName(string fileName)
+    {
+        if (!BankFileNamePattern.IsMatch(fileName))
+        {
+            return false;
+        }
+
+        var datePart = Path.GetFileNameWithoutExtension(fileName)["transactions_".Length..];
+        return DateTime.TryParseExact(datePart, "ddMMyyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
     }
 
     private class CsvRow
