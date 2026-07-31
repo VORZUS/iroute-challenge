@@ -20,10 +20,13 @@ export default function FileDetailPage() {
 
   const [detail, setDetail] = useState<FileDetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [status, setStatus] = useState("");
+  const [sortBy, setSortBy] = useState("id");
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [accountInput, setAccountInput] = useState("");
   const [appliedAccount, setAppliedAccount] = useState("");
   const [editingTransaction, setEditingTransaction] = useState<TransactionRecord | null>(null);
@@ -40,7 +43,12 @@ export default function FileDetailPage() {
       return;
     }
 
-    setLoading(true);
+    const isInitialLoad = detail === null;
+    if (isInitialLoad) {
+      setLoading(true);
+    } else {
+      setRefreshing(true);
+    }
     setError(null);
 
     try {
@@ -49,20 +57,26 @@ export default function FileDetailPage() {
         pageSize,
         status: status || undefined,
         account: appliedAccount || undefined,
+        sortBy,
+        sortDirection,
       });
       setDetail(response);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No fue posible cargar el detalle.");
       setDetail(null);
     } finally {
-      setLoading(false);
+      if (isInitialLoad) {
+        setLoading(false);
+      } else {
+        setRefreshing(false);
+      }
     }
   };
 
   useEffect(() => {
     void loadDetail();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fileId, page, pageSize, status, appliedAccount]);
+  }, [fileId, page, pageSize, status, appliedAccount, sortBy, sortDirection]);
 
   const openEditor = (transaction: TransactionRecord) => {
     setEditingTransaction(transaction);
@@ -102,7 +116,7 @@ export default function FileDetailPage() {
     }
   };
 
-  const displayedPage = detail?.transactions.page ?? page;
+  const displayedPage = refreshing ? page : (detail?.transactions.page ?? page);
   const displayedTotalPages = detail?.transactions.totalPages ?? 1;
   const totalItems = detail?.transactions.totalItems ?? 0;
 
@@ -127,6 +141,31 @@ export default function FileDetailPage() {
     setAccountInput("");
     setAppliedAccount("");
   };
+
+  const handleSort = (nextSortBy: string) => {
+    setPage(1);
+    if (sortBy === nextSortBy) {
+      setSortDirection((currentDirection) => currentDirection === "asc" ? "desc" : "asc");
+      return;
+    }
+
+    setSortBy(nextSortBy);
+    setSortDirection("asc");
+  };
+
+  const sortLabel = (field: string, label: string) => (
+    <button
+      type="button"
+      onClick={() => handleSort(field)}
+      className="inline-flex items-center gap-1 text-left font-medium transition hover:text-cyan-200 focus:outline-none focus-visible:text-cyan-200"
+      aria-label={`Ordenar por ${label}`}
+    >
+      {label}
+      <span aria-hidden="true" className={sortBy === field ? "text-cyan-300" : "text-slate-600"}>
+        {sortBy === field ? (sortDirection === "asc" ? "↑" : "↓") : "↕"}
+      </span>
+    </button>
+  );
 
   const canCorrectAmount = (transaction: TransactionRecord) => {
     const reason = transaction.rejectionReason?.toLocaleLowerCase() ?? "";
@@ -155,17 +194,17 @@ export default function FileDetailPage() {
           />
           <StatCard
             label="Total"
-            value={detail?.file.totalRecords ?? 0}
+            value={detail ? detail.file.totalRecords : "—"}
             hint={`Mostrando ${filteredLabel}`}
           />
           <StatCard
             label="Procesadas"
-            value={detail?.file.processedRecords ?? 0}
+            value={detail ? detail.file.processedRecords : "—"}
             hint="Registros aprobados"
           />
           <StatCard
             label="Rechazadas"
-            value={detail?.file.rejectedRecords ?? 0}
+            value={detail ? detail.file.rejectedRecords : "—"}
             hint="Incidencias por revisar"
           />
         </div>
@@ -183,7 +222,8 @@ export default function FileDetailPage() {
           <button
             type="button"
             onClick={() => void loadDetail()}
-            className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800"
+            disabled={loading || refreshing}
+            className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Recargar
           </button>
@@ -234,6 +274,7 @@ export default function FileDetailPage() {
               <option value={10}>10</option>
               <option value={20}>20</option>
               <option value={50}>50</option>
+              <option value={100}>100</option>
             </select>
           </label>
 
@@ -291,7 +332,7 @@ export default function FileDetailPage() {
                 </p>
               </div>
               <div className="rounded-md border border-slate-700 bg-slate-950/60 px-3 py-1.5 text-sm text-slate-200">
-                {formatStatus(detail.file.status)}
+                {refreshing ? "Actualizando página…" : formatStatus(detail.file.status)}
               </div>
             </div>
 
@@ -299,14 +340,14 @@ export default function FileDetailPage() {
               <table className="min-w-[1150px] w-full divide-y divide-slate-800 text-sm">
                 <thead className="bg-slate-900 text-left text-xs uppercase tracking-[0.1em] text-slate-400">
                   <tr>
-                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Línea</th>
-                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Estado</th>
-                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Cuenta</th>
-                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Monto</th>
-                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Fecha</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3">{sortLabel("id", "Línea")}</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3">{sortLabel("status", "Estado")}</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3">{sortLabel("account", "Cuenta")}</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3">{sortLabel("amount", "Monto")}</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3">{sortLabel("date", "Fecha")}</th>
                     <th colSpan={3} className="border-x border-slate-800 px-4 py-2 text-center font-medium">Datos recibidos</th>
                     <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Motivo</th>
-                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Reprocesos</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3">{sortLabel("reprocessCount", "Reprocesos")}</th>
                     <th rowSpan={2} className="whitespace-nowrap px-4 py-3 text-right font-medium">Acción</th>
                   </tr>
                   <tr>
@@ -372,7 +413,12 @@ export default function FileDetailPage() {
             </div>
 
             <div className="mt-6">
-              <Pagination page={displayedPage} totalPages={displayedTotalPages} onPageChange={setPage} />
+              <Pagination
+                page={displayedPage}
+                totalPages={displayedTotalPages}
+                onPageChange={setPage}
+                disabled={refreshing}
+              />
             </div>
           </>
         ) : null}

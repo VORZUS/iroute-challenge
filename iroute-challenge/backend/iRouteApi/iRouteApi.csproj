@@ -17,4 +17,9 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.2.3" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Shared with the local maintenance tool to keep the destructive operation in one implementation. -->
+    <Compile Include="..\..\tools\iRouteMaintenance.Core\FileMaintenanceService.cs" Link="Services\FileMaintenanceService.cs" />
+  </ItemGroup>
+
 </Project>

@@ -69,3 +69,26 @@ export type UpdateAmountRequest = {
 };
 
 export type UpdateAmountResponse = TransactionRecord;
+
+export type DemoResetStatus = {
+  isReadyForProcessing: boolean;
+  canReset: boolean;
+  message: string;
+  fileName: string;
+  processingId: number | null;
+  totalTransactions: number;
+  approvedTransactions: number;
+  rejectedTransactions: number;
+  relatedTransactions: number;
+  physicalFileExists: boolean;
+  migrationCount: number | null;
+};
+
+export type DemoResetResult = {
+  message: string;
+  processedFiles: number;
+  transactions: number;
+  csvAvailable: string;
+  migrations: string;
+  physicalFile: string;
+};

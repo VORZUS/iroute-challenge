@@ -1,0 +1,84 @@
+<Window x:Class="iRouteDemoControl.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="iRoute Demo Control"
+        Width="680"
+        MinWidth="620"
+        Height="620"
+        MinHeight="560"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing">
+  <Grid Background="#F4F7FB">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <Border Background="#0D2745" Padding="28,22">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="VORZUS" Foreground="#54D6E5" FontSize="11" FontWeight="SemiBold" />
+          <TextBlock Text="iRoute Demo Control" Foreground="White" FontSize="25" FontWeight="SemiBold" Margin="0,6,0,0" />
+          <TextBlock Text="Mantenimiento local seguro para demostraciones" Foreground="#B9CBDE" FontSize="13" Margin="0,5,0,0" />
+        </StackPanel>
+        <Border Grid.Column="1" Width="52" Height="52" CornerRadius="12" Background="#164A75" VerticalAlignment="Center">
+          <TextBlock Text="⚙" FontSize="29" Foreground="#54D6E5" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+      </Grid>
+    </Border>
+
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="28,24,28,20">
+        <Border Background="White" BorderBrush="#D9E2EC" BorderThickness="1" CornerRadius="10" Padding="20">
+          <StackPanel>
+            <TextBlock Text="Estado de la demostración" FontSize="17" FontWeight="SemiBold" Foreground="#102A43" />
+            <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+              <Ellipse x:Name="StateIndicator" Width="10" Height="10" Fill="#94A3B8" VerticalAlignment="Center" />
+              <TextBlock x:Name="StateText" Text="Verificando" FontSize="15" FontWeight="SemiBold" Foreground="#102A43" Margin="9,0,0,0" />
+            </StackPanel>
+            <TextBlock x:Name="StatusMessage" Text="Comprobando la base de datos y el archivo físico…" TextWrapping="Wrap" Foreground="#486581" Margin="0,8,0,0" />
+            <ProgressBar x:Name="BusyProgress" Height="5" IsIndeterminate="True" Visibility="Collapsed" Margin="0,14,0,0" />
+          </StackPanel>
+        </Border>
+
+        <Border Background="White" BorderBrush="#D9E2EC" BorderThickness="1" CornerRadius="10" Padding="20" Margin="0,16,0,0">
+          <StackPanel>
+            <TextBlock Text="Información detectada" FontSize="17" FontWeight="SemiBold" Foreground="#102A43" />
+            <Grid Margin="0,14,0,0">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="210" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="32" /><RowDefinition Height="32" /><RowDefinition Height="32" /><RowDefinition Height="32" /><RowDefinition Height="32" /><RowDefinition Height="32" /></Grid.RowDefinitions>
+              <TextBlock Text="Base de datos" Foreground="#627D98" VerticalAlignment="Center" />
+              <TextBlock x:Name="DatabaseValue" Grid.Column="1" Text="—" Foreground="#102A43" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="1" Text="Archivo detectado" Foreground="#627D98" VerticalAlignment="Center" />
+              <TextBlock x:Name="FileValue" Grid.Row="1" Grid.Column="1" Text="transactions_31072026.csv" Foreground="#102A43" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="2" Text="Procesamiento" Foreground="#627D98" VerticalAlignment="Center" />
+              <TextBlock x:Name="ProcessingValue" Grid.Row="2" Grid.Column="1" Text="—" Foreground="#102A43" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="3" Text="Transacciones relacionadas" Foreground="#627D98" VerticalAlignment="Center" />
+              <TextBlock x:Name="TransactionsValue" Grid.Row="3" Grid.Column="1" Text="—" Foreground="#102A43" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="4" Text="CSV físico" Foreground="#627D98" VerticalAlignment="Center" />
+              <TextBlock x:Name="PhysicalFileValue" Grid.Row="4" Grid.Column="1" Text="—" Foreground="#102A43" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Grid.Row="5" Text="Migraciones" Foreground="#627D98" VerticalAlignment="Center" />
+              <TextBlock x:Name="MigrationsValue" Grid.Row="5" Grid.Column="1" Text="—" Foreground="#102A43" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <TextBlock x:Name="CompletionMessage" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#087F5B" FontWeight="SemiBold" Margin="4,18,4,0" />
+      </StackPanel>
+    </ScrollViewer>
+
+    <Border Grid.Row="2" BorderBrush="#D9E2EC" BorderThickness="0,1,0,0" Background="White" Padding="28,16">
+      <DockPanel LastChildFill="False">
+        <Button x:Name="CloseButton" Content="Cerrar" Click="CloseButton_Click" DockPanel.Dock="Right" Background="White" Foreground="#243B53" BorderBrush="#9FB3C8" />
+        <Button x:Name="RefreshButton" Content="Actualizar estado" Click="RefreshButton_Click" DockPanel.Dock="Right" Margin="0,0,10,0" Background="White" Foreground="#243B53" BorderBrush="#9FB3C8" />
+        <Button x:Name="ResetButton" Content="⚙  Preparar nueva demostración" Click="ResetButton_Click" Background="#0B78B6" Foreground="White" BorderBrush="#0B78B6" FontWeight="SemiBold" />
+      </DockPanel>
+    </Border>
+  </Grid>
+</Window>

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using CsvHelper;
 using CsvHelper.Configuration;
@@ -16,6 +17,7 @@ public class FileProcessingService
     private static readonly Regex BankFileNamePattern = new(
         "^transactions_\\d{8}\\.csv$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> ProcessingLocks = new(StringComparer.OrdinalIgnoreCase);
     private readonly AppDbContext _context;
     private readonly IConfiguration _configuration;
     private readonly ILogger<FileProcessingService> _logger;
@@ -37,12 +39,13 @@ public class FileProcessingService
             return files;
         }
 
-        // Try to get already processed file names from database
-        // If database is not available, assume no files have been processed
+        // Try to get already processed file names from database.
+        // Listing a directory must not create any database record.
         HashSet<string> processedFileNames;
         try
         {
             processedFileNames = _context.ProcessedFiles
+                .AsNoTracking()
                 .Select(f => f.FileName)
                 .ToHashSet();
         }
@@ -75,7 +78,10 @@ public class FileProcessingService
             });
         }
 
-        return files;
+        return files
+            .OrderByDescending(file => GetBankFileDate(file.FileName))
+            .ThenBy(file => file.FileName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
     }
 
     public async Task<ProcessFileResponseDto> ProcessFileAsync(string fileName)
@@ -100,6 +106,23 @@ public class FileProcessingService
             throw new NotFoundException($"El archivo '{fileName}' no fue encontrado.");
         }
 
+        // The UI avoids duplicate clicks, but this server-side lock also prevents two
+        // requests for the same file from creating duplicate processing records.
+        var processingLock = ProcessingLocks.GetOrAdd(fileName, _ => new SemaphoreSlim(1, 1));
+        await processingLock.WaitAsync();
+        try
+        {
+            return await ProcessFileLockedAsync(fileName, filePath);
+        }
+        finally
+        {
+            processingLock.Release();
+        }
+    }
+
+    private async Task<ProcessFileResponseDto> ProcessFileLockedAsync(string fileName, string filePath)
+    {
+
         // Check if already processed
         var alreadyProcessed = await _context.ProcessedFiles
             .AnyAsync(f => f.FileName == fileName);
@@ -119,7 +142,17 @@ public class FileProcessingService
         };
 
         _context.ProcessedFiles.Add(processedFile);
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex)
+        {
+            // The unique FileName index is the cross-request/process safeguard.
+            _context.Entry(processedFile).State = EntityState.Detached;
+            _logger.LogWarning(ex, "El archivo {FileName} ya fue registrado por otra solicitud.", fileName);
+            throw new ConflictException($"El archivo '{fileName}' ya fue procesado.");
+        }
 
         try
         {
@@ -251,6 +284,7 @@ public class FileProcessingService
     public async Task<List<FileHistoryDto>> GetFileHistoryAsync()
     {
         return await _context.ProcessedFiles
+            .AsNoTracking()
             .OrderByDescending(f => f.StartedAt)
             .Select(f => new FileHistoryDto
             {
@@ -266,13 +300,25 @@ public class FileProcessingService
             .ToListAsync();
     }
 
-    public async Task<FileDetailResponseDto?> GetFileDetailAsync(int fileId, int page = 1, int pageSize = 50, string? status = null, string? account = null)
+    public async Task<FileDetailResponseDto?> GetFileDetailAsync(
+        int fileId,
+        int page = 1,
+        int pageSize = 50,
+        string? status = null,
+        string? account = null,
+        string? sortBy = null,
+        string? sortDirection = null)
     {
-        var file = await _context.ProcessedFiles.FindAsync(fileId);
+        var normalizedSortBy = NormalizeSortBy(sortBy);
+        var descending = NormalizeSortDirection(sortDirection);
+        var file = await _context.ProcessedFiles
+            .AsNoTracking()
+            .SingleOrDefaultAsync(candidate => candidate.Id == fileId);
         if (file == null) return null;
 
         var query = _context.Transactions
             .Where(t => t.ProcessedFileId == fileId)
+            .AsNoTracking()
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(status))
@@ -288,8 +334,8 @@ public class FileProcessingService
         var totalItems = await query.CountAsync();
         var totalPages = (int)Math.Ceiling(totalItems / (double)pageSize);
 
-        var items = await query
-            .OrderBy(t => t.LineNumber)
+        var sortedQuery = ApplySort(query, normalizedSortBy, descending);
+        var items = await sortedQuery
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(t => new TransactionDto
@@ -401,8 +447,55 @@ public class FileProcessingService
             return false;
         }
 
+        return GetBankFileDate(fileName) != null;
+    }
+
+    private static DateTime? GetBankFileDate(string fileName)
+    {
         var datePart = Path.GetFileNameWithoutExtension(fileName)["transactions_".Length..];
-        return DateTime.TryParseExact(datePart, "ddMMyyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+        return DateTime.TryParseExact(datePart, "ddMMyyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+            ? date
+            : null;
+    }
+
+    private static string NormalizeSortBy(string? sortBy)
+    {
+        var value = string.IsNullOrWhiteSpace(sortBy) ? "id" : sortBy.Trim().ToLowerInvariant();
+        return value switch
+        {
+            "id" or "account" or "amount" or "date" or "status" or "reprocesscount" => value,
+            _ => throw new BadRequestException("El campo de ordenamiento no es válido.")
+        };
+    }
+
+    private static bool NormalizeSortDirection(string? sortDirection)
+    {
+        var value = string.IsNullOrWhiteSpace(sortDirection) ? "asc" : sortDirection.Trim().ToLowerInvariant();
+        return value switch
+        {
+            "asc" => false,
+            "desc" => true,
+            _ => throw new BadRequestException("La dirección de ordenamiento debe ser asc o desc.")
+        };
+    }
+
+    private static IQueryable<Transaction> ApplySort(IQueryable<Transaction> query, string sortBy, bool descending)
+    {
+        return (sortBy, descending) switch
+        {
+            ("account", false) => query.OrderBy(transaction => transaction.Account).ThenBy(transaction => transaction.Id),
+            ("account", true) => query.OrderByDescending(transaction => transaction.Account).ThenByDescending(transaction => transaction.Id),
+            ("amount", false) => query.OrderBy(transaction => transaction.Amount).ThenBy(transaction => transaction.Id),
+            ("amount", true) => query.OrderByDescending(transaction => transaction.Amount).ThenByDescending(transaction => transaction.Id),
+            ("date", false) => query.OrderBy(transaction => transaction.TransactionDate).ThenBy(transaction => transaction.Id),
+            ("date", true) => query.OrderByDescending(transaction => transaction.TransactionDate).ThenByDescending(transaction => transaction.Id),
+            ("status", false) => query.OrderBy(transaction => transaction.Status).ThenBy(transaction => transaction.Id),
+            ("status", true) => query.OrderByDescending(transaction => transaction.Status).ThenByDescending(transaction => transaction.Id),
+            ("reprocesscount", false) => query.OrderBy(transaction => transaction.ReprocessCount).ThenBy(transaction => transaction.Id),
+            ("reprocesscount", true) => query.OrderByDescending(transaction => transaction.ReprocessCount).ThenByDescending(transaction => transaction.Id),
+            ("id", true) => query.OrderByDescending(transaction => transaction.Id),
+            _ => query.OrderBy(transaction => transaction.Id)
+        };
     }
 
     private class CsvRow
