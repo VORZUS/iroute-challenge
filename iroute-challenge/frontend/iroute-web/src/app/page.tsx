@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiError, getAvailableFiles, processFile } from "@/services/api";
-import type { FileAvailable, ProcessFileResponse } from "@/types/api";
+import { ApiError, getAvailableFiles, getFileHistory, processFile } from "@/services/api";
+import type { FileAvailable, FileHistory, ProcessFileResponse } from "@/types/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import { Modal } from "@/components/Modal";
 import { StatCard } from "@/components/StatCard";
@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 export default function HomePage() {
   const router = useRouter();
   const [files, setFiles] = useState<FileAvailable[]>([]);
+  const [history, setHistory] = useState<FileHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<FileAvailable | null>(null);
@@ -23,8 +24,9 @@ export default function HomePage() {
     setError(null);
 
     try {
-      const response = await getAvailableFiles();
-      setFiles(response);
+      const [availableFiles, processedFiles] = await Promise.all([getAvailableFiles(), getFileHistory()]);
+      setFiles(availableFiles);
+      setHistory(processedFiles);
     } catch (err) {
       setError(err instanceof Error ? err.message : "No fue posible cargar los archivos.");
     } finally {
@@ -56,41 +58,34 @@ export default function HomePage() {
     }
   };
 
-  const latestUpdate = files.reduce<FileAvailable | null>((latest, file) => {
-    if (!latest) {
-      return file;
-    }
-
-    return new Date(file.lastModified) > new Date(latest.lastModified) ? file : latest;
-  }, null);
-
   return (
     <div className="space-y-5">
       <section className="border-b border-slate-800 pb-5">
         <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
-          Bandeja de archivos
+          Centro de operaciones de transacciones
         </h2>
         <p className="mt-1 text-sm text-slate-400">
-          Consulta y procesa los archivos de transacciones recibidos.
+          Consulta y procesa los archivos bancarios disponibles en el directorio configurado.
         </p>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <StatCard label="Servicio" value="Operativo" hint="Disponible para procesar archivos" />
-          <StatCard label="Archivos pendientes" value={files.length} hint="En la bandeja actual" />
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Archivos disponibles" value={loading || error ? "—" : files.length} hint="Detectados en /input" />
+          <StatCard label="Procesamientos completados" value={loading || error ? "—" : history.filter((file) => file.status === "COMPLETED").length} hint="Disponibles en historial" />
           <StatCard
-            label="Última actualización"
-            value={latestUpdate ? formatDateTime(latestUpdate.lastModified) : "Sin registros"}
-            hint="Fecha de modificación más reciente"
+            label="Transacciones procesadas"
+            value={loading || error ? "—" : history.reduce((total, file) => total + file.processedRecords, 0)}
+            hint="Registros aprobados"
           />
+          <StatCard label="Incidencias" value={loading || error ? "—" : history.reduce((total, file) => total + file.rejectedRecords, 0)} hint="Registros rechazados" />
         </div>
       </section>
 
       <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-semibold text-white">Archivos recibidos</h3>
+            <h3 className="text-lg font-semibold text-white">Archivos disponibles en /input</h3>
             <p className="mt-1 text-sm text-slate-400">
-              Selecciona un archivo para iniciar su procesamiento.
+              El directorio configurado se consulta directamente. Ningún archivo se procesa automáticamente.
             </p>
           </div>
           <button
@@ -98,7 +93,7 @@ export default function HomePage() {
             onClick={() => void loadFiles()}
             className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800"
           >
-            Recargar
+            Actualizar
           </button>
         </div>
 
