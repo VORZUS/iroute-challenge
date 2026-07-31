@@ -89,6 +89,10 @@ public sealed class FileMaintenanceService
         {
             return InvalidReadiness("No se encontró el CSV físico en input. No se realizará el reinicio.", physicalFileExists, migrations, totalTransactions, files.Count, file, relatedTransactions);
         }
+        if (migrations.HasValue && migrations.Value == 0)
+        {
+            return InvalidReadiness("No se encontraron migraciones aplicadas. No se realizará el reinicio.", physicalFileExists, migrations, totalTransactions, files.Count, file, relatedTransactions);
+        }
         if (file.TotalRecords != expectedTransactionCount || relatedTransactions != expectedTransactionCount || totalTransactions != expectedTransactionCount)
         {
             return InvalidReadiness($"Se esperaban exactamente {expectedTransactionCount} transacciones y los conteos no coinciden.", physicalFileExists, migrations, totalTransactions, files.Count, file, relatedTransactions);
@@ -230,6 +234,10 @@ public sealed class FileMaintenanceService
                 if (expectedMigrationCount.HasValue && migrationsAfter != expectedMigrationCount)
                 {
                     throw new MaintenanceException("El historial de migraciones cambió inesperadamente.");
+                }
+                if (migrationsAfter.HasValue && migrationsAfter.Value == 0)
+                {
+                    throw new MaintenanceException("No se encontraron migraciones aplicadas después del reinicio.");
                 }
             }
 

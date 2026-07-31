@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, getAvailableFiles, getFileHistory, processFile } from "@/services/api";
 import type { FileAvailable, FileHistory, ProcessFileResponse } from "@/types/api";
 import { formatBytes, formatDateTime } from "@/lib/format";
@@ -24,7 +24,7 @@ export default function HomePage() {
   const [result, setResult] = useState<ProcessFileResponse | null>(null);
   const processInFlightRef = useRef(false);
 
-  const loadFiles = async () => {
+  const loadFiles = useCallback(async () => {
     setLoading(true);
     setError(null);
 
@@ -37,11 +37,17 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     void loadFiles();
-  }, []);
+  }, [loadFiles]);
+
+  useEffect(() => {
+    const refreshAfterDemoReset = () => void loadFiles();
+    window.addEventListener("iroute-demo-reset", refreshAfterDemoReset);
+    return () => window.removeEventListener("iroute-demo-reset", refreshAfterDemoReset);
+  }, [loadFiles]);
 
   useEffect(() => {
     if (!processingFileName) {

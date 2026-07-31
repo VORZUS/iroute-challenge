@@ -26,7 +26,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\iRouteApi\iRouteApi.csproj" />
-    <ProjectReference Include="..\..\tools\iRouteMaintenance.Core\iRouteMaintenance.Core.csproj" />
   </ItemGroup>
 
 </Project>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { DemoControl } from "@/components/DemoControl";
 
 const items = [
   { href: "/", label: "Bandeja de archivos" },
@@ -25,6 +26,7 @@ export function TopNav() {
         </div>
 
         <div className="flex items-center gap-2">
+          <DemoControl />
           <ThemeToggle />
           <nav aria-label="Navegación principal" className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-1">
             {items.map((item) => {

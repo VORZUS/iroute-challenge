@@ -2,6 +2,8 @@ import type {
   FileAvailable,
   FileDetailResponse,
   FileHistory,
+  DemoResetResult,
+  DemoResetStatus,
   ProcessFileRequest,
   ProcessFileResponse,
   UpdateAmountRequest,
@@ -113,6 +115,16 @@ export async function updateTransactionAmount(
   return request<UpdateAmountResponse>(`/transactions/${transactionId}`, {
     method: "POST",
     body: requestBody,
+  });
+}
+
+export async function getDemoResetStatus() {
+  return request<DemoResetStatus>("/internal/demo/status");
+}
+
+export async function resetDemo() {
+  return request<DemoResetResult>("/internal/demo/reset", {
+    method: "POST",
   });
 }
 
