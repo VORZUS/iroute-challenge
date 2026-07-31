@@ -128,62 +128,68 @@ export default function FileDetailPage() {
     setAppliedAccount("");
   };
 
-  return (
-    <div className="space-y-8">
-      <section className="rounded-[2rem] border border-white/10 bg-white/5 p-8 shadow-2xl shadow-slate-950/40">
-        <div className="space-y-4">
-          <div className="inline-flex rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-cyan-200">
-            Detalle del archivo
-          </div>
-          <h2 className="text-4xl font-semibold tracking-tight text-white">
-            Revisa las transacciones y corrige montos sin salir de la pantalla.
-          </h2>
-          <p className="max-w-3xl text-base leading-7 text-slate-300">
-            Esta vista consulta <code className="rounded bg-white/10 px-1.5 py-0.5">GET /files/{`{id}`}</code>,
-            filtra por estado o cuenta y permite reprocesar mediante{" "}
-            <code className="rounded bg-white/10 px-1.5 py-0.5">POST /transactions/{`{id}`}</code>.
-          </p>
-        </div>
+  const canCorrectAmount = (transaction: TransactionRecord) => {
+    const reason = transaction.rejectionReason?.toLocaleLowerCase() ?? "";
+    return transaction.status.toUpperCase() === "REJECTED" && reason.includes("monto");
+  };
 
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+  return (
+    <div className="space-y-5">
+      <section className="border-b border-slate-800 pb-5">
+        <p className="truncate text-xs text-slate-500">
+          Procesamientos <span className="px-1 text-slate-700">/</span>{" "}
+          {detail?.file.fileName ?? `Archivo ${Number.isFinite(fileId) ? `#${fileId}` : ""}`}
+        </p>
+        <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
+          Detalle del procesamiento
+        </h2>
+        <p className="mt-1 text-sm text-slate-400">
+          Consulta, filtra y gestiona las incidencias del archivo.
+        </p>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
-            label="Archivo"
-            value={detail?.file.fileName ?? `#${Number.isFinite(fileId) ? fileId : "-"}`}
+            label="Estado"
+            value={detail ? formatStatus(detail.file.status) : "Cargando"}
+            hint="Estado actual del archivo"
+          />
+          <StatCard
+            label="Total"
+            value={detail?.file.totalRecords ?? 0}
             hint={`Mostrando ${filteredLabel}`}
           />
           <StatCard
             label="Procesadas"
             value={detail?.file.processedRecords ?? 0}
-            hint="Contador actualizado por el backend"
+            hint="Registros aprobados"
           />
           <StatCard
             label="Rechazadas"
             value={detail?.file.rejectedRecords ?? 0}
-            hint={`Total de ${detail?.file.totalRecords ?? 0} registros`}
+            hint="Incidencias por revisar"
           />
         </div>
       </section>
 
-      <section className="rounded-[2rem] border border-white/10 bg-slate-950/60 p-6 shadow-xl shadow-slate-950/30">
+      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 sm:p-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h3 className="text-xl font-semibold text-white">Filtros</h3>
+            <h3 className="text-lg font-semibold text-white">Filtros</h3>
             <p className="mt-1 text-sm text-slate-400">
-              El paginado se mueve del lado del backend y la búsqueda por cuenta usa
-              coincidencia parcial.
+              Ajusta la vista por estado, cuenta o cantidad de registros.
             </p>
           </div>
 
           <button
             type="button"
             onClick={() => void loadDetail()}
-            className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10"
+            className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800"
           >
             Recargar
           </button>
         </div>
 
-        <div className="mt-5 grid gap-4 lg:grid-cols-[1.1fr_1fr_1fr_auto]">
+        <div className="mt-4 grid gap-3 lg:grid-cols-[0.8fr_1fr_0.8fr_auto] lg:items-end">
           <label className="space-y-2">
             <span className="text-sm text-slate-300">Estado</span>
             <select
@@ -192,11 +198,11 @@ export default function FileDetailPage() {
                 setPage(1);
                 setStatus(event.target.value);
               }}
-              className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-slate-100 outline-none transition focus:border-cyan-400"
+              className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400"
             >
               <option value="">Todos</option>
-              <option value="PROCESSED">PROCESSED</option>
-              <option value="REJECTED">REJECTED</option>
+              <option value="PROCESSED">Procesadas</option>
+              <option value="REJECTED">Rechazadas</option>
             </select>
           </label>
 
@@ -211,19 +217,19 @@ export default function FileDetailPage() {
                 }
               }}
               placeholder="Ej. 2000009951"
-              className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-400"
+              className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-cyan-400"
             />
           </label>
 
           <label className="space-y-2">
-            <span className="text-sm text-slate-300">Tamaño de página</span>
+            <span className="text-sm text-slate-300">Registros por página</span>
             <select
               value={pageSize}
               onChange={(event) => {
                 setPage(1);
                 setPageSize(Number(event.target.value));
               }}
-              className="w-full rounded-2xl border border-white/10 bg-slate-900 px-4 py-3 text-slate-100 outline-none transition focus:border-cyan-400"
+              className="h-10 w-full rounded-md border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none transition focus:border-cyan-400"
             >
               <option value={10}>10</option>
               <option value={20}>20</option>
@@ -235,78 +241,81 @@ export default function FileDetailPage() {
             <button
               type="button"
               onClick={applyAccountFilter}
-              className="rounded-full bg-cyan-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
+              className="h-10 rounded-md bg-cyan-400 px-4 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
             >
               Buscar
             </button>
             <button
               type="button"
               onClick={clearFilters}
-              className="rounded-full border border-white/10 px-4 py-3 text-sm text-slate-200 transition hover:bg-white/10"
+              className="h-10 rounded-md border border-slate-700 px-4 text-sm text-slate-200 transition hover:bg-slate-800"
             >
               Limpiar
             </button>
           </div>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-slate-400">
-          <span>Filtros activos:</span>
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-slate-200">
+        <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-slate-400">
+          <span>Vista actual:</span>
+          <span className="rounded-md border border-slate-700 bg-slate-950/60 px-3 py-1 text-slate-200">
             {filteredLabel}
           </span>
-          <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-slate-200">
+          <span className="rounded-md border border-slate-700 bg-slate-950/60 px-3 py-1 text-slate-200">
             {totalItems} resultados
           </span>
         </div>
       </section>
 
-      <section className="rounded-[2rem] border border-white/10 bg-slate-950/60 p-6 shadow-xl shadow-slate-950/30">
+      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 sm:p-5">
         {loading ? (
           <div className="space-y-3">
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
               {Array.from({ length: 4 }).map((_, index) => (
-                <div key={index} className="h-24 animate-pulse rounded-3xl bg-white/5" />
+                <div key={index} className="h-20 animate-pulse rounded-lg bg-slate-800/70" />
               ))}
             </div>
-            <div className="mt-6 h-80 animate-pulse rounded-3xl bg-white/5" />
+            <div className="mt-5 h-80 animate-pulse rounded-lg bg-slate-800/70" />
           </div>
         ) : error ? (
-          <div className="rounded-3xl border border-rose-400/20 bg-rose-400/10 p-5 text-rose-100">
+          <div className="rounded-lg border border-rose-400/20 bg-rose-400/10 p-4 text-sm text-rose-100">
             {error}
           </div>
         ) : detail ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-xl font-semibold text-white">Transacciones</h3>
+                <h3 className="text-lg font-semibold text-white">Transacciones</h3>
                 <p className="mt-1 text-sm text-slate-400">
                   Total de resultados: {detail.transactions.totalItems}. Página {displayedPage} de{" "}
                   {displayedTotalPages}.
                 </p>
               </div>
-              <div className="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm text-slate-200">
-                {detail.file.status}
+              <div className="rounded-md border border-slate-700 bg-slate-950/60 px-3 py-1.5 text-sm text-slate-200">
+                {formatStatus(detail.file.status)}
               </div>
             </div>
 
-            <div className="mt-6 overflow-hidden rounded-3xl border border-white/10">
-              <table className="min-w-full divide-y divide-white/10">
-                <thead className="bg-white/5 text-left text-xs uppercase tracking-[0.2em] text-slate-400">
+            <div className="mt-5 overflow-x-auto rounded-lg border border-slate-800">
+              <table className="min-w-[1150px] w-full divide-y divide-slate-800 text-sm">
+                <thead className="bg-slate-900 text-left text-xs uppercase tracking-[0.1em] text-slate-400">
                   <tr>
-                    <th className="px-4 py-3">Línea</th>
-                    <th className="px-4 py-3">Estado</th>
-                    <th className="px-4 py-3">Cuenta</th>
-                    <th className="px-4 py-3">Monto</th>
-                    <th className="px-4 py-3">Fecha</th>
-                    <th className="px-4 py-3">Cuenta original</th>
-                    <th className="px-4 py-3">Monto original</th>
-                    <th className="px-4 py-3">Fecha original</th>
-                    <th className="px-4 py-3">Motivo</th>
-                    <th className="px-4 py-3">Reprocesos</th>
-                    <th className="px-4 py-3 text-right">Acción</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Línea</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Estado</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Cuenta</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Monto</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Fecha</th>
+                    <th colSpan={3} className="border-x border-slate-800 px-4 py-2 text-center font-medium">Datos recibidos</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Motivo</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 font-medium">Reprocesos</th>
+                    <th rowSpan={2} className="whitespace-nowrap px-4 py-3 text-right font-medium">Acción</th>
+                  </tr>
+                  <tr>
+                    <th className="whitespace-nowrap border-l border-slate-800 px-4 py-2 font-medium">Cuenta</th>
+                    <th className="whitespace-nowrap px-4 py-2 font-medium">Monto</th>
+                    <th className="whitespace-nowrap border-r border-slate-800 px-4 py-2 font-medium">Fecha</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/10 bg-slate-950/40">
+                <tbody className="divide-y divide-slate-800 bg-slate-950/30">
                   {currentTransactions.length === 0 ? (
                     <tr>
                       <td colSpan={11} className="px-4 py-10 text-center text-slate-300">
@@ -315,37 +324,43 @@ export default function FileDetailPage() {
                     </tr>
                   ) : (
                     currentTransactions.map((transaction) => {
-                      const canEdit = transaction.status.toUpperCase() === "REJECTED";
+                      const isRejected = transaction.status.toUpperCase() === "REJECTED";
+                      const canEdit = canCorrectAmount(transaction);
 
                       return (
-                        <tr key={transaction.id} className="align-top">
-                          <td className="px-4 py-4 text-slate-200">{transaction.lineNumber}</td>
-                          <td className="px-4 py-4">
+                        <tr key={transaction.id} className="align-top transition hover:bg-slate-800/50">
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-200">{transaction.lineNumber}</td>
+                          <td className="whitespace-nowrap px-4 py-3">
                             <StatusBadge status={transaction.status} />
                           </td>
-                          <td className="px-4 py-4 text-slate-200">{transaction.account ?? "-"}</td>
-                          <td className="px-4 py-4 text-slate-200">{formatAmount(transaction.amount)}</td>
-                          <td className="px-4 py-4 text-slate-300">
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-200">{transaction.account ?? "-"}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-200">{formatAmount(transaction.amount)}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-300">
                             {formatDateTime(transaction.transactionDate)}
                           </td>
-                          <td className="px-4 py-4 text-slate-300">{transaction.rawAccount ?? "-"}</td>
-                          <td className="px-4 py-4 text-slate-300">{transaction.rawAmount ?? "-"}</td>
-                          <td className="px-4 py-4 text-slate-300">{transaction.rawDate ?? "-"}</td>
-                          <td className="px-4 py-4 text-slate-300">
-                            {transaction.rejectionReason ?? "-"}
-                          </td>
-                          <td className="px-4 py-4 text-slate-200">{transaction.reprocessCount}</td>
-                          <td className="px-4 py-4 text-right">
+                          <td className="whitespace-nowrap border-l border-slate-800 px-4 py-3 text-slate-300">{transaction.rawAccount ?? "-"}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-300">{transaction.rawAmount ?? "-"}</td>
+                          <td className="whitespace-nowrap border-r border-slate-800 px-4 py-3 text-slate-300">{transaction.rawDate ?? "-"}</td>
+                          <td className="max-w-72 px-4 py-3 text-slate-300">{transaction.rejectionReason ?? "-"}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-200">{transaction.reprocessCount}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-right">
                             {canEdit ? (
                               <button
                                 type="button"
                                 onClick={() => openEditor(transaction)}
-                                className="rounded-full bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
+                                className="h-9 rounded-md bg-cyan-400 px-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
                               >
                                 Corregir monto
                               </button>
+                            ) : isRejected ? (
+                              <span
+                                title="Esta versión solo permite corregir el monto."
+                                className="inline-flex cursor-help text-xs text-slate-500"
+                              >
+                                Corrección no disponible
+                              </span>
                             ) : (
-                              <span className="text-sm text-slate-500">No disponible</span>
+                              <span className="text-sm text-slate-500">—</span>
                             )}
                           </td>
                         </tr>
@@ -366,14 +381,14 @@ export default function FileDetailPage() {
       {editingTransaction ? (
         <Modal
           title="Corregir monto"
-          description={`Actualiza el monto de la transacción de la línea ${editingTransaction.lineNumber}. El backend reprocesará el registro y ajustará los contadores del archivo.`}
+          description="Ingresa el monto corregido para volver a validar esta transacción."
           onClose={closeEditor}
           footer={
             <>
               <button
                 type="button"
                 onClick={closeEditor}
-                className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10"
+                className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -381,7 +396,7 @@ export default function FileDetailPage() {
                 type="button"
                 onClick={() => void handleSaveAmount()}
                 disabled={saving}
-                className="rounded-full bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-9 rounded-md bg-cyan-400 px-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {saving ? "Guardando..." : "Guardar cambio"}
               </button>
@@ -389,15 +404,13 @@ export default function FileDetailPage() {
           }
         >
           <div className="space-y-4">
-            <dl className="grid gap-3 rounded-2xl border border-white/10 bg-slate-950/60 p-4 text-sm text-slate-300 sm:grid-cols-2">
+            <dl className="grid gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-300 sm:grid-cols-2">
               <div>
-                <dt className="text-slate-400">Monto actual</dt>
-                <dd className="mt-1 text-slate-100">
-                  {formatAmount(editingTransaction.amount ?? Number(editingTransaction.rawAmount))}
-                </dd>
+                <dt className="text-slate-400">Línea</dt>
+                <dd className="mt-1 text-slate-100">{editingTransaction.lineNumber}</dd>
               </div>
               <div>
-                <dt className="text-slate-400">Monto original</dt>
+                <dt className="text-slate-400">Monto recibido</dt>
                 <dd className="mt-1 text-slate-100">{editingTransaction.rawAmount ?? "-"}</dd>
               </div>
               <div className="sm:col-span-2">

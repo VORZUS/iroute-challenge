@@ -16,7 +16,7 @@ export function StatusBadge({ status }: StatusBadgeProps) {
       : "border-slate-400/20 bg-slate-400/10 text-slate-200";
 
   return (
-    <span className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] ${classes}`}>
+    <span className={`inline-flex rounded-md border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] ${classes}`}>
       {formatStatus(normalized)}
     </span>
   );

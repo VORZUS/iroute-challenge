@@ -56,110 +56,98 @@ export default function HomePage() {
     }
   };
 
-  return (
-    <div className="space-y-8">
-      <section className="overflow-hidden rounded-[2rem] border border-white/10 bg-white/5 p-8 shadow-2xl shadow-slate-950/40">
-        <div className="grid gap-6 lg:grid-cols-[1.5fr_0.8fr] lg:items-end">
-          <div className="space-y-4">
-            <div className="inline-flex rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-1 text-xs font-semibold uppercase tracking-[0.3em] text-cyan-200">
-              Archivos disponibles
-            </div>
-            <h2 className="max-w-3xl text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-              Selecciona el CSV pendiente, procésalo y ve directo a su detalle.
-            </h2>
-            <p className="max-w-2xl text-base leading-7 text-slate-300">
-              El frontend consulta el backend en tiempo real, muestra tamaño y fecha del
-              archivo, y confirma la acción antes de llamar a la API de procesamiento.
-            </p>
-          </div>
+  const latestUpdate = files.reduce<FileAvailable | null>((latest, file) => {
+    if (!latest) {
+      return file;
+    }
 
-          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
-            <StatCard
-              label="Backend"
-              value="Conectado"
-              hint="Consumo centralizado en src/services/api.ts"
-            />
-            <StatCard
-              label="Archivos pendientes"
-              value={files.length}
-              hint="Solo CSV no procesados"
-            />
-            <div className="rounded-3xl border border-emerald-400/20 bg-emerald-400/10 p-5">
-              <StatusBadge status="READY" />
-              <p className="mt-3 text-sm leading-6 text-emerald-50/90">
-                La pantalla usa textos en español, carga progresiva y confirmación previa
-                al procesamiento.
-              </p>
-            </div>
-          </div>
+    return new Date(file.lastModified) > new Date(latest.lastModified) ? file : latest;
+  }, null);
+
+  return (
+    <div className="space-y-5">
+      <section className="border-b border-slate-800 pb-5">
+        <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-[28px]">
+          Bandeja de archivos
+        </h2>
+        <p className="mt-1 text-sm text-slate-400">
+          Consulta y procesa los archivos de transacciones recibidos.
+        </p>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <StatCard label="Servicio" value="Operativo" hint="Disponible para procesar archivos" />
+          <StatCard label="Archivos pendientes" value={files.length} hint="En la bandeja actual" />
+          <StatCard
+            label="Última actualización"
+            value={latestUpdate ? formatDateTime(latestUpdate.lastModified) : "Sin registros"}
+            hint="Fecha de modificación más reciente"
+          />
         </div>
       </section>
 
-      <section className="rounded-[2rem] border border-white/10 bg-slate-950/60 p-6 shadow-xl shadow-slate-950/30">
+      <section className="rounded-xl border border-slate-800 bg-slate-900/40 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-xl font-semibold text-white">Listado</h3>
+            <h3 className="text-lg font-semibold text-white">Archivos recibidos</h3>
             <p className="mt-1 text-sm text-slate-400">
-              Nombre, tamaño y fecha de modificación de cada CSV disponible.
+              Selecciona un archivo para iniciar su procesamiento.
             </p>
           </div>
           <button
             type="button"
             onClick={() => void loadFiles()}
-            className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10"
+            className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800"
           >
             Recargar
           </button>
         </div>
 
         {loading ? (
-          <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-5 space-y-3">
             {Array.from({ length: 3 }).map((_, index) => (
-              <div key={index} className="h-44 animate-pulse rounded-3xl bg-white/5" />
+              <div key={index} className="h-14 animate-pulse rounded-lg bg-slate-800/70" />
             ))}
           </div>
         ) : error ? (
-          <div className="mt-6 rounded-3xl border border-rose-400/20 bg-rose-400/10 p-5 text-rose-100">
+          <div className="mt-5 rounded-lg border border-rose-400/20 bg-rose-400/10 p-4 text-sm text-rose-100">
             {error}
           </div>
         ) : files.length === 0 ? (
-          <div className="mt-6 rounded-3xl border border-dashed border-white/15 bg-white/5 p-8 text-center text-slate-300">
-            No hay archivos CSV disponibles en este momento.
+          <div className="mt-5 rounded-lg border border-dashed border-slate-700 bg-slate-950/30 p-8 text-center text-sm text-slate-300">
+            No hay archivos pendientes de procesamiento.
           </div>
         ) : (
-          <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {files.map((file) => (
-              <article
-                key={file.fileName}
-                className="rounded-3xl border border-white/10 bg-white/5 p-5 transition hover:-translate-y-0.5 hover:border-cyan-400/30 hover:bg-white/10"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-lg font-semibold text-white">{file.fileName}</p>
-                    <p className="mt-2 text-sm text-slate-400">
-                      Tamaño: <span className="text-slate-200">{formatBytes(file.size)}</span>
-                    </p>
-                    <p className="mt-1 text-sm text-slate-400">
-                      Fecha:{" "}
-                      <span className="text-slate-200">{formatDateTime(file.lastModified)}</span>
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-5 flex items-center justify-between gap-3">
-                  <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-xs font-medium uppercase tracking-[0.2em] text-slate-200">
-                    Pendiente
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedFile(file)}
-                    className="rounded-full bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
-                  >
-                    Procesar
-                  </button>
-                </div>
-              </article>
-            ))}
+          <div className="mt-5 overflow-x-auto rounded-lg border border-slate-800">
+            <table className="min-w-[680px] w-full divide-y divide-slate-800 text-left">
+              <thead className="bg-slate-900 text-xs uppercase tracking-[0.1em] text-slate-400">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Archivo</th>
+                  <th className="px-4 py-3 font-medium">Tamaño</th>
+                  <th className="px-4 py-3 font-medium">Recibido</th>
+                  <th className="px-4 py-3 font-medium">Estado</th>
+                  <th className="px-4 py-3 text-right font-medium">Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800 bg-slate-950/30 text-sm">
+                {files.map((file) => (
+                  <tr key={file.fileName} className="transition hover:bg-slate-800/50">
+                    <td className="px-4 py-3 font-medium text-white">{file.fileName}</td>
+                    <td className="px-4 py-3 text-slate-300">{formatBytes(file.size)}</td>
+                    <td className="px-4 py-3 text-slate-300">{formatDateTime(file.lastModified)}</td>
+                    <td className="px-4 py-3"><StatusBadge status="READY" /></td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedFile(file)}
+                        className="h-9 rounded-md bg-cyan-400 px-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300"
+                      >
+                        Procesar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>
@@ -174,7 +162,7 @@ export default function HomePage() {
               <button
                 type="button"
                 onClick={() => setSelectedFile(null)}
-                className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10"
+                className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800"
               >
                 Cancelar
               </button>
@@ -182,14 +170,14 @@ export default function HomePage() {
                 type="button"
                 onClick={() => void handleProcess()}
                 disabled={processing}
-                className="rounded-full bg-cyan-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
+                className="h-9 rounded-md bg-cyan-400 px-3 text-sm font-semibold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {processing ? "Procesando..." : "Sí, procesar"}
               </button>
             </>
           }
         >
-          <dl className="grid gap-3 rounded-2xl border border-white/10 bg-slate-950/60 p-4 text-sm text-slate-300 sm:grid-cols-2">
+          <dl className="grid gap-3 rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-sm text-slate-300 sm:grid-cols-2">
             <div>
               <dt className="text-slate-400">Archivo</dt>
               <dd className="mt-1 text-slate-100">{selectedFile.fileName}</dd>
@@ -207,7 +195,7 @@ export default function HomePage() {
       ) : null}
 
       {result ? (
-        <div className="fixed bottom-5 right-5 z-40 max-w-sm rounded-3xl border border-emerald-400/20 bg-emerald-400/15 p-4 text-emerald-50 shadow-2xl shadow-emerald-950/30">
+        <div className="fixed bottom-5 right-5 z-40 max-w-sm rounded-lg border border-emerald-400/20 bg-emerald-400/15 p-4 text-emerald-50 shadow-xl shadow-emerald-950/30">
           <p className="font-semibold">Archivo procesado</p>
           <p className="mt-1 text-sm">
             {result.fileName} fue procesado con {result.processed} transacciones

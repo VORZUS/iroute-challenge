@@ -4,26 +4,26 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const items = [
-  { href: "/", label: "Archivos disponibles" },
-  { href: "/historial", label: "Historial" },
+  { href: "/", label: "Bandeja de archivos" },
+  { href: "/historial", label: "Procesamientos" },
 ];
 
 export function TopNav() {
   const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/85 backdrop-blur-xl">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/95 backdrop-blur">
+      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         <div>
-          <p className="text-xs uppercase tracking-[0.35em] text-cyan-300/80">
-            iRoute Challenge
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300/80">
+            iRoute
           </p>
-          <h1 className="mt-1 text-lg font-semibold text-white">
-            Gestión de archivos CSV
+          <h1 className="text-sm font-semibold text-white sm:text-base">
+            Operaciones de transacciones
           </h1>
         </div>
 
-        <nav className="flex items-center gap-2 rounded-full border border-white/10 bg-white/5 p-1">
+        <nav aria-label="Navegación principal" className="flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900/70 p-1">
           {items.map((item) => {
             const active = pathname === item.href;
 
@@ -31,10 +31,11 @@ export function TopNav() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`rounded-full px-4 py-2 text-sm font-medium transition ${
+                aria-current={active ? "page" : undefined}
+                className={`rounded-md px-3 py-2 text-xs font-medium transition sm:px-4 sm:text-sm ${
                   active
-                    ? "bg-cyan-400 text-slate-950 shadow-lg shadow-cyan-500/20"
-                    : "text-slate-200 hover:bg-white/10 hover:text-white"
+                    ? "bg-cyan-400 text-slate-950"
+                    : "text-slate-300 hover:bg-slate-800 hover:text-white"
                 }`}
               >
                 {item.label}

@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "iRoute Challenge",
-  description: "Frontend para gestionar archivos CSV, historial y reprocesos.",
+  title: "iRoute | Operaciones de transacciones",
+  description: "Mesa de operaciones para el procesamiento de transacciones.",
 };
 
 export default function RootLayout({
@@ -30,7 +30,7 @@ export default function RootLayout({
     >
       <body className="min-h-screen flex flex-col bg-slate-950 text-slate-100">
         <TopNav />
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 lg:px-8">
           {children}
         </main>
       </body>

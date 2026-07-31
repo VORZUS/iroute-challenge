@@ -57,5 +57,12 @@ export function formatAmount(value: number | null | undefined) {
 }
 
 export function formatStatus(value: string) {
-  return value.replaceAll("_", " ");
+  const labels: Record<string, string> = {
+    COMPLETED: "Completado",
+    READY: "Disponible",
+    PROCESSED: "Procesada",
+    REJECTED: "Rechazada",
+  };
+
+  return labels[value.toUpperCase()] ?? value.replaceAll("_", " ");
 }

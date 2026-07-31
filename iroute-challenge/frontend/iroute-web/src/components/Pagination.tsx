@@ -28,7 +28,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
           type="button"
           onClick={() => onPageChange(Math.max(1, page - 1))}
           disabled={page <= 1}
-          className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Anterior
         </button>
@@ -43,10 +43,10 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
               <button
                 type="button"
                 onClick={() => onPageChange(candidate)}
-                className={`min-w-11 rounded-full border px-4 py-2 text-sm font-medium transition ${
+                className={`h-9 min-w-9 rounded-md border px-3 text-sm font-medium transition ${
                   candidate === page
                     ? "border-cyan-400 bg-cyan-400 text-slate-950"
-                    : "border-white/10 text-slate-200 hover:bg-white/10"
+                    : "border-slate-700 text-slate-200 hover:bg-slate-800"
                 }`}
               >
                 {candidate}
@@ -59,7 +59,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
-          className="rounded-full border border-white/10 px-4 py-2 text-sm text-slate-200 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Siguiente
         </button>
