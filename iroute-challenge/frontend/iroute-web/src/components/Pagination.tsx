@@ -2,9 +2,10 @@ type PaginationProps = {
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  disabled?: boolean;
 };
 
-export function Pagination({ page, totalPages, onPageChange }: PaginationProps) {
+export function Pagination({ page, totalPages, onPageChange, disabled = false }: PaginationProps) {
   if (totalPages <= 1) {
     return null;
   }
@@ -27,7 +28,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         <button
           type="button"
           onClick={() => onPageChange(Math.max(1, page - 1))}
-          disabled={page <= 1}
+          disabled={disabled || page <= 1}
           className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Anterior
@@ -43,7 +44,8 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
               <button
                 type="button"
                 onClick={() => onPageChange(candidate)}
-                className={`h-9 min-w-9 rounded-md border px-3 text-sm font-medium transition ${
+                disabled={disabled || candidate === page}
+                className={`h-9 min-w-9 rounded-md border px-3 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-60 ${
                   candidate === page
                     ? "border-cyan-400 bg-cyan-400 text-slate-950"
                     : "border-slate-700 text-slate-200 hover:bg-slate-800"
@@ -58,7 +60,7 @@ export function Pagination({ page, totalPages, onPageChange }: PaginationProps) 
         <button
           type="button"
           onClick={() => onPageChange(Math.min(totalPages, page + 1))}
-          disabled={page >= totalPages}
+          disabled={disabled || page >= totalPages}
           className="h-9 rounded-md border border-slate-700 px-3 text-sm text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
         >
           Siguiente

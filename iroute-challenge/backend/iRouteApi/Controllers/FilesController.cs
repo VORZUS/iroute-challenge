@@ -70,6 +70,8 @@ public class FilesController : ControllerBase
     /// <param name="pageSize">Tamaño de página (por defecto 50).</param>
     /// <param name="status">Filtrar por estado (PROCESSED o REJECTED).</param>
     /// <param name="account">Filtrar por cuenta.</param>
+    /// <param name="sortBy">Campo de ordenamiento: id, account, amount, date, status o reprocessCount.</param>
+    /// <param name="sortDirection">Dirección de ordenamiento: asc o desc.</param>
     /// <returns>Detalle del archivo y transacciones paginadas.</returns>
     /// <response code="200">Detalle del archivo.</response>
     /// <response code="404">Archivo no encontrado.</response>
@@ -81,9 +83,22 @@ public class FilesController : ControllerBase
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50,
         [FromQuery] string? status = null,
-        [FromQuery] string? account = null)
+        [FromQuery] string? account = null,
+        [FromQuery] string? sortBy = null,
+        [FromQuery] string? sortDirection = null)
     {
-        var result = await _fileProcessingService.GetFileDetailAsync(id, page, pageSize, status, account);
+        if (page < 1)
+        {
+            throw new BadRequestException("El número de página debe ser mayor o igual a 1.");
+        }
+
+        if (pageSize < 1)
+        {
+            throw new BadRequestException("El tamaño de página debe ser mayor o igual a 1.");
+        }
+
+        pageSize = Math.Min(pageSize, 100);
+        var result = await _fileProcessingService.GetFileDetailAsync(id, page, pageSize, status, account, sortBy, sortDirection);
         if (result == null)
         {
             throw new NotFoundException($"Archivo con ID {id} no encontrado.");

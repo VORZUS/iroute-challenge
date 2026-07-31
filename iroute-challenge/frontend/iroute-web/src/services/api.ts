@@ -67,7 +67,7 @@ export async function getFileHistory() {
 
 export async function getFileDetail(
   fileId: number,
-  params: { page?: number; pageSize?: number; status?: string; account?: string } = {},
+  params: { page?: number; pageSize?: number; status?: string; account?: string; sortBy?: string; sortDirection?: "asc" | "desc" } = {},
 ) {
   const searchParams = new URLSearchParams();
 
@@ -85,6 +85,14 @@ export async function getFileDetail(
 
   if (params.account) {
     searchParams.set("account", params.account);
+  }
+
+  if (params.sortBy) {
+    searchParams.set("sortBy", params.sortBy);
+  }
+
+  if (params.sortDirection) {
+    searchParams.set("sortDirection", params.sortDirection);
   }
 
   const suffix = searchParams.toString() ? `?${searchParams.toString()}` : "";
