@@ -28,6 +28,14 @@ CSV local → API .NET (validación y reproceso) → MySQL
             Next.js (historial y detalle)
 ```
 
+## Capturas de la demo
+
+Interfaz del repositorio compilada con `npm run build` y ejecutada localmente. Las dos pantallas muestran datos ficticios servidos por una API simulada; estas capturas no prueban el procesamiento del CSV ni la persistencia en MySQL.
+
+![Bandeja de archivos con un CSV ficticio disponible](./docs/capturas/iroute-inicio.png)
+
+![Historial con el resumen de un lote ficticio](./docs/capturas/iroute-historial.png)
+
 ## Probarlo localmente
 
 Necesitas .NET SDK 8, Node.js 20+ y MySQL 8. La [guía técnica](./iroute-challenge/README.md) explica la configuración y las migraciones. Para reproducir la demo, coloca **un CSV ficticio propio** en `iroute-challenge/input/`. No se incluyen archivos del torneo ni registros bancarios.
